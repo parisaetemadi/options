@@ -16,6 +16,8 @@ Goal: build a model that prices options well enough to trade them.
 | `cost_model.py` | Measures half-spread / mid from 1.84M Yahoo quotes by expiry, moneyness and price -> `data/market/spread_cost.csv`. Backtests use this instead of an assumed cost |
 | `edge_map.py` | Where premium exists at all: ATM implied vol vs realized vol per ticker and horizon, and the index-vs-single-name wedge |
 | `dispersion_test.py` | Round 3 of HYPOTHESES.md: dispersion, calendar and delta-hedged short index vol, at zero / measured / stress spreads |
+| `restore_r2.py` | Pulls the gitignored panels (data/databento, data/massive/bars) back from the R2 bucket, so a fresh clone can backtest. Takes key prefixes |
+| `hedged_vol_test.py` | D4 on the full Databento history with real bid/ask: delta-hedged short index vol, 2013-2026 |
 | `learn_bs_neural_net.py` | Practice: a neural net learns the Black-Scholes formula on made-up data |
 | `data/massive/` | Daily option prices from Massive, past ~2 years (written by the GitHub job) |
 | `data/yahoo/` | One file per day of Yahoo quotes, from now on (written by the GitHub job) |

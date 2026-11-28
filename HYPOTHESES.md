@@ -272,3 +272,76 @@ rounds 1-2 (where cost was the problem).
    belong next to the t-stat.
 4. The next thing to try on D4 is **capping the tail**, not finding a better entry signal: wings, or
    sizing down on a stress signal. That is a new idea and only earns a verdict on future data.
+
+---
+
+# D4 on the full history (2026-11-28)
+
+The two-year Massive panel could not reject zero, so the same rule, unchanged, was run on the
+Databento panel restored from the R2 backup (`restore_r2.py`): SPY, QQQ and IWM, 2013-04 to 2026-09,
+3,395 trading days, real bid/ask instead of a modelled spread. `python hedged_vol_test.py`.
+
+| | D4, full bid/ask, 2013-2026 |
+|---|---|
+| Trades | 2,115 |
+| Mean | **+$154** |
+| Median | **+$944** |
+| Won | 59% |
+| t (Newey-West) | **+0.53** |
+| Halves | -$479 / +$1,401 |
+| 5th percentile | -$9,023 |
+| Worst trade | -$53,772 (SPY, 2020-03-09) |
+| Total | +$325,857 |
+
+| Year | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| $/trade | -312 | -575 | -186 | -52 | +663 | **-1,825** | +1,224 | -46 | +1,596 | **-1,696** | +1,043 | -191 | +1,238 | +1,566 |
+
+**FAIL**, on t and on halves alike. The verdict matters more than the pass mark, because this is no
+longer a power problem: 2,115 trades, ten times round 3's sample, and t is still 0.53.
+
+- The premium is real and it is not an artefact: the median trade makes $944 and 59% win, in a rule
+  with no fitted parameter, over thirteen years.
+- **The tail takes essentially all of it.** The mean is a sixth of the median. The eight worst trades
+  (six of them March 2020, two the April 2025 tariff drop) lose more than $300,000 between them,
+  against a $325,857 total. 2018 and 2022 alone give back $554,667.
+- That is what selling index volatility *is*: payment for carrying crash risk, and at retail spreads
+  the payment and the crashes come out about even. Rounds 1-2 lost to costs; round 3 could not
+  measure; D4 can be measured and is honestly, structurally, about zero after the tail.
+
+## What is worth doing next, and what is not
+
+Not worth doing: another entry signal for an uncapped short-vol position. The problem is not *when*
+you sell, it is what happens on the 1% of days that pay for everything.
+
+Worth doing, each a new idea earning a verdict only on future data:
+1. **Cap the tail in the structure**: the same hedged short pair with bought wings, so March 2020
+   costs a known amount instead of $53,772. The wings cost premium; the question is whether they cost
+   less than the tail, which this table now gives a 13-year baseline to measure against.
+2. **Size on the tail, not the signal**: scale the position down when the VIX term structure inverts
+   or realized vol jumps, rather than trying to forecast the direction of vol.
+3. Re-run D1/D3 dispersion on this panel. Round 3 said they were unmeasurable on two years; the
+   restored history has the sample that test needed, for the single-name groups (`extra`, `more`).
+
+### How concentrated, and does anything condition it
+
+| | |
+|---|---|
+| Worst 5 trades | -$221,589 |
+| Worst 10 | -$349,451 |
+| Worst 20 (1% of trades) | **-$543,483** vs a +$325,857 total |
+| Mean excluding the worst 1% | +$424 (vs +$154) |
+| Mean excluding 2018, 2020 and 2022 | +$540 |
+
+Mean P&L by the VIX at entry, descriptive only - no rule is claimed from it:
+
+| VIX quintile at entry | 9.3-13.1 | 13.1-15.1 | 15.1-17.3 | 17.3-22.0 | 22.0-82.7 |
+|---|---:|---:|---:|---:|---:|
+| trades | 423 | 426 | 420 | 423 | 423 |
+| mean | -210 | -296 | +538 | +303 | +441 |
+| median | +397 | +717 | +1,119 | +1,368 | +1,772 |
+
+Selling index vol into a calm market is the half that loses; the median rises monotonically with the
+VIX at entry. That is the shape idea 2 above would have to exploit, and it is the first conditioning
+variable in this repo that looks like it has a reason behind it rather than a fit. It is **not** a
+result: it was found by looking, so it only earns a verdict pre-registered, on data not used here.
