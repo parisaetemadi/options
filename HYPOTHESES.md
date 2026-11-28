@@ -148,3 +148,127 @@ is already in option prices (if anything, options are bid up after big news and 
 - Save tokens: bullets over prose, read only the files named, targeted edits, batched tool calls.
 - Comments: one bullet list per file or section, never a comment per chunk of code.
 - Full detail: [CLAUDE.md](CLAUDE.md)
+
+---
+
+# Round 3: term structure and dispersion, pre-registered 2026-11-28 before any P&L was run
+
+Rounds 1-2 tested eight fixed trades; all failed. Before writing a ninth, `edge_map.py` measured the
+prior question on the committed Massive panel (8 tickers, 2024-10 .. 2026-09): for each ticker and
+horizon, mean log(ATM implied vol / realized vol over the matching window).
+
+| horizon | SPY | QQQ | IWM | AAPL | MSFT | NVDA | AMZN | TSLA |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 week | .213 | .200 | .253 | .247 | .237 | .277 | .174 | .253 |
+| 1 month | .127 | .107 | .145 | .062 | .047 | .075 | .061 | -.016 |
+| 3 months | .088 | .073 | .089 | -.015 | -.019 | .073 | .011 | .054 |
+
+Two facts fall out, and neither has been traded in this repo:
+
+1. **Index vol is dear, single-name vol is not.** At one month the index premium averages .127 and the
+   single-name premium .046 - a wedge of .081, and .063 at three months. The index 1-month premium is
+   positive in every one of 2024, 2025, 2026; the single names flip sign year to year. That wedge is
+   implied correlation, and the trade for it is dispersion: short index vol, long single-name vol.
+2. **The premium is steepest at one week** (.17-.28 everywhere) and shrinks with maturity. The trade
+   for that is a calendar: short the near expiry, long the next one.
+
+Every rule below is therefore **vega-neutral and relative** - no net long or short volatility, no net
+direction. That is the one structural difference from rounds 1-2, where every losing trade was an
+outright bet paying the spread on both sides of a single expiry.
+
+## Rules for all three
+
+- Panel: `panel.py` (Massive daily bars, volume > 0 only, close treated as the mid).
+- Costs: **measured, not assumed.** `cost_model.py` fits half-spread / mid from 1.84M Yahoo quotes by
+  (days to expiry, |log moneyness|, mid price); each leg pays its own bucket's **median** at full
+  cost and its **75th percentile** as the stress case, plus $0.70 per contract per trade.
+- Legs: the ATM straddle = the call and put at the strike nearest the forward, both traded that day,
+  implied vol in [.03, 3]. Sized to equal vega per name; fractional contracts, commission scaled.
+- Held to expiry, settled at the underlying's close on the last trading day on or before expiry, so
+  the spread is paid once. $0.70 x 2 extra if a leg finishes in the money.
+- Entry: the first trading day of each week. Expiry: the nearest with 21-45 days left.
+- Statistic: Newey-West t-stat of P&L summed by entry date. **Pass = t >= 2.4** (3 tests, Bonferroni
+  for 5% two-sided) **and** average P&L > 0 in both halves of the entry dates **and** still positive
+  at the stress (75th percentile) spread.
+
+## D1. Dispersion: short index vol, long single-name vol
+SELL the QQQ ATM straddle, BUY the ATM straddle on each of AAPL, MSFT, NVDA, AMZN, TSLA, each long
+name carrying 1/5 of the short vega. Net vega 0 at entry.
+
+## D2. Calendar: short the near expiry, long the next
+SELL the ATM straddle in the nearest expiry with 5-10 days left, BUY the ATM straddle in the nearest
+with 21-45 days left, vega-matched. SPY, QQQ, IWM only (the index names, where the premium is
+year-in year-out). The short leg is held to its own expiry; the long leg is sold that same day and
+pays a second spread.
+
+## D3. Dispersion within the index names (control for D1's single-name basket)
+SELL the SPY ATM straddle, BUY the IWM ATM straddle, vega-matched. If D1 works only because
+single-name vol is cheap, this should not work; if it works too, the wedge is broader than one basket.
+
+## Amendment (2026-11-28, written after the zero-cost diagnostic, before D4 was run)
+
+The round 3 rules were run with costs switched off first, to ask whether there was any edge to pay
+for. There was not enough sample to tell: D1 earned +$574/trade with a per-trade standard deviation of
+$14,859 (t 0.15), D3 +$680 against $8,679 (t 0.58). A ratio near 1:20 needs some 2,700 trades for
+t = 2; this panel yields 39 and 67. **The terminal payoff of an unhedged pair is too noisy to measure
+an edge on two years of data, whatever the rule.** That, and not any particular signal, is why
+rounds 1-3 are indistinguishable from zero except where cost makes the loss deterministic.
+
+So the structure has to change, not the signal. A **delta-hedged** short position earns roughly
+vega x (implied vol - realized vol), which is the quantity `edge_map.py` already measures at .127 for
+the index names with 438 observations, and its P&L standard deviation is a fraction of the payoff
+version's. One further rule, pre-registered here before being run:
+
+## D4. Delta-hedged short index vol
+SELL the near-the-money pair on SPY, QQQ and IWM (nearest expiry with 21-45 days), hedge the position
+delta to zero at every close with the underlying (0.02% of traded notional per hedge), hold to expiry.
+Deltas come from Black-Scholes at the entry implied vol along the stock's real path. Same cost model,
+same pass bar (t >= 2.4 at the measured median spread, positive in both halves, positive at the
+stress spread). This is a fourth test in round 3; the Bonferroni bar is not reopened for it, which
+makes t >= 2.4 slightly generous and is noted as such.
+
+## Round 3 results (2026-11-28, `python dispersion_test.py`, Massive panel 2024-10 .. 2026-09)
+
+$1,000 of vega per side per trade. Costs measured by `cost_model.py`, not assumed.
+
+| | Idea | Trades | $/trade, no cost | $/trade, median spread | $/trade, stress spread | Won | t | Halves | Verdict |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| D1 | Dispersion, QQQ vs 5 singles | 39 | +574 | -331 | -1,377 | 41% | -0.09 | +3,284 / -3,766 | FAIL |
+| D2 | Calendar, 1w vs 1m index | 3 | +168 | -825 | -2,005 | 67% | n/a | n/a | NO DATA |
+| D3 | SPY vs IWM | 67 | +680 | -56 | -848 | 49% | -0.05 | -1,899 / +1,732 | FAIL |
+| D4 | Delta-hedged short index pair | 201 | +1,290 | **+623** | **+242** | 64% | +0.56 | -1,806 / +5,283 | FAIL (t, halves) |
+
+All four fail the pre-registered bar. What they show is worth more than that:
+
+- **D1 and D3 are not refuted, they are unmeasurable.** Even with costs switched off the per-trade
+  standard deviation is 20-26x the mean. The dispersion wedge of .081 may well be there; two years of
+  monthly pairs cannot see it. Only a few thousand trades, or a much lower-variance structure, could.
+- **D2 is untestable on this panel**: the 5-10 day expiry band has traded quotes on 3 entry days.
+- **D4 is the first thing in this repo that is positive after real costs**, and it is the structure
+  the amendment predicted: hedging the delta cut the noise ratio from 26 to 8.9, and its gross
+  +$1,290/trade matches `edge_map.py`'s .127 premium on about $1,000 of vega (.127 x ~17 vol = ~2.2
+  vol points = ~$2,200 gross before hedge slippage) - two independent measurements agreeing.
+  It still fails: t +0.56, and it loses money in the first half.
+
+### D4 in detail (median spread)
+
+| | 2024 | 2025 | 2026 |
+|---|---:|---:|---:|
+| trades | 24 | 107 | 70 |
+| $/trade | -1,384 | +427 | +1,610 |
+
+Median trade +$1,692, mean +$623, 5th percentile -$11,168. Worst five: QQQ 2026-05-26 -$19,242,
+QQQ 2025-03-10 -$17,530, QQQ 2025-03-24 -$16,938, SPY 2025-03-10 -$16,009, QQQ 2025-03-17 -$15,661 -
+the March 2025 tariff selloff, four of the five. It wins two trades in three and gives it all back in
+the fifth. **The tail is the entire problem, not the edge**, which is the opposite of the diagnosis in
+rounds 1-2 (where cost was the problem).
+
+### What this changes about how to test
+
+1. Stop testing payoff-at-expiry rules on two years. The noise swamps any edge that exists.
+2. Measure in vol space first (`edge_map.py`), then only build trades where the premium is already
+   visible with hundreds of observations.
+3. Judge any new short-vol rule on its tail, not its mean: median, 5th percentile and worst trade
+   belong next to the t-stat.
+4. The next thing to try on D4 is **capping the tail**, not finding a better entry signal: wings, or
+   sizing down on a stress signal. That is a new idea and only earns a verdict on future data.

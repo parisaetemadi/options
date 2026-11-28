@@ -12,6 +12,10 @@ Goal: build a model that prices options well enough to trade them.
 | `download_massive.py` | Downloads ~2 years of daily option prices from Massive (free plan, 5 calls/min). Runs by itself on GitHub every 6 hours |
 | `snapshot_yahoo.py` | Saves real option quotes (bid/ask/volume/open interest) from Yahoo every weekday afternoon. Runs by itself on GitHub |
 | `live_iv_model.py` | Pulls today's option quotes from Yahoo and trains one neural net on all tickers (run during market hours) |
+| `panel.py` | One tidy option panel from the committed Massive bars (IV, delta, moneyness) so research runs without the gitignored Databento quotes |
+| `cost_model.py` | Measures half-spread / mid from 1.84M Yahoo quotes by expiry, moneyness and price -> `data/market/spread_cost.csv`. Backtests use this instead of an assumed cost |
+| `edge_map.py` | Where premium exists at all: ATM implied vol vs realized vol per ticker and horizon, and the index-vs-single-name wedge |
+| `dispersion_test.py` | Round 3 of HYPOTHESES.md: dispersion, calendar and delta-hedged short index vol, at zero / measured / stress spreads |
 | `learn_bs_neural_net.py` | Practice: a neural net learns the Black-Scholes formula on made-up data |
 | `data/massive/` | Daily option prices from Massive, past ~2 years (written by the GitHub job) |
 | `data/yahoo/` | One file per day of Yahoo quotes, from now on (written by the GitHub job) |
