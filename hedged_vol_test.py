@@ -284,7 +284,15 @@ def run4(fill=1.0):
             if spl.get(tk) and any(day <= d <= leg["exp"] for d in spl[tk]):
                 continue
             wing = wings_on(rows, leg, r)
-            out.append((day, tk, leg["dte"], float(vx.asof(day)),
-                        one_trade(leg, path, r, fill),
-                        one_trade_capped(leg, wing, path, r, fill) if wing else np.nan))
-    return pd.DataFrame(out, columns=["date", "ticker", "dte", "vix", "r4", "r5"])
+            n = VEGA / leg["vega"] / 100           # contracts the $1,000-vega sizing implies
+            # stored per CONTRACT as well, so any account size can be applied afterwards:
+            # P&L is linear in contracts, hedge included, so pnl / n is the one-contract P&L.
+            r4 = one_trade(leg, path, r, fill)
+            r5 = one_trade_capped(leg, wing, path, r, fill) if wing else np.nan
+            out.append((day, tk, leg["dte"], float(vx.asof(day)), leg["spot"], leg["vega"], n,
+                        r4, r5, r4 / n, r5 / n,
+                        # worst case of ONE capped contract: the strike gap less the net credit
+                        (leg["k_put"] - wing["k_put"]) * 100 if wing else np.nan,
+                        (wing["k_call"] - leg["k_call"]) * 100 if wing else np.nan))
+    return pd.DataFrame(out, columns=["date", "ticker", "dte", "vix", "spot", "vega", "contracts",
+                                      "r4", "r5", "r4_1c", "r5_1c", "put_gap", "call_gap"])

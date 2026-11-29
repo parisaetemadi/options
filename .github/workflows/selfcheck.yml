@@ -1,0 +1,43 @@
+# The daily self-check: refit, re-score every rule on the newest data, commit the report.
+# Runs after the close and after the data jobs, so it sees the day's quotes. Nobody triggers it.
+# It re-measures only -- it never promotes a rule to live trading or retunes a parameter
+# (see the docstring in daily_update.py for why that line is drawn there).
+name: Daily self-check
+
+on:
+  schedule:
+    # 01:37 UTC = 20:37 New York the evening before, after paper.yml's 00:15 run.
+    # Odd minute on purpose: GitHub sheds scheduled runs clustered on the hour.
+    - cron: "37 1 * * 2-6"
+  workflow_dispatch:
+
+concurrency:
+  group: selfcheck
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  selfcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install numpy pandas scipy lightgbm scikit-learn pyarrow
+
+      - run: python daily_update.py
+
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/selfcheck
+          git diff --cached --quiet || git commit -m "Self-check: $(date +%F)"
+          git pull --rebase origin main
+          git push

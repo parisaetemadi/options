@@ -12,6 +12,8 @@ Goal: build a model that prices options well enough to trade them.
 | `download_massive.py` | Downloads ~2 years of daily option prices from Massive (free plan, 5 calls/min). Runs by itself on GitHub every 6 hours |
 | `snapshot_yahoo.py` | Saves real option quotes (bid/ask/volume/open interest) from Yahoo every weekday afternoon. Runs by itself on GitHub |
 | `live_iv_model.py` | Pulls today's option quotes from Yahoo and trains one neural net on all tickers (run during market hours) |
+| `daily_update.py` | The daily self-check: refits, re-measures the premium, re-scores every live rule on the newest data, writes `data/selfcheck/report.md`. Runs itself from GitHub; it never promotes a rule or retunes a parameter |
+| `account.py` | What a real $1,000 account can trade: per-contract risk, whether each rule fits, and the compounded equity curve where it does |
 | `panel.py` | One tidy option panel from the committed Massive bars (IV, delta, moneyness) so research runs without the gitignored Databento quotes |
 | `cost_model.py` | Measures half-spread / mid from 1.84M Yahoo quotes by expiry, moneyness and price -> `data/market/spread_cost.csv`. Backtests use this instead of an assumed cost |
 | `edge_map.py` | Where premium exists at all: ATM implied vol vs realized vol per ticker and horizon, and the index-vs-single-name wedge |
