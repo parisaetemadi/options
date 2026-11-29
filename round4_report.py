@@ -5,6 +5,8 @@ Verdicts for round 4 of HYPOTHESES.md, from the trades hedged_vol_test.run4 save
 - R6 (VIX floor) picks its floor on 2013-2019 by t-stat and is then run ONCE on 2020-2026, because
   the quintile table that suggested a floor had already been seen. Only the 2020-2026 column counts.
 - R4 is carried alongside as the uncapped baseline, so the wings can be read as a difference.
+- Every line carries the per-trade standard deviation and mean/sd beside the mean, because round 3's
+  real finding was that these P&Ls are too noisy to judge on the mean alone.
 
 Run:  python round4_report.py        (after hedged_vol_test.run4 has written models/round4_trades.parquet)
 """
@@ -27,7 +29,9 @@ def stats(d, col):
     byday = x.groupby("date")[col].sum()
     lags = int(np.ceil(x["dte"].median() / 7)) + 1
     mid = byday.index[len(byday) // 2]
-    return dict(n=len(x), mean=x[col].mean(), median=x[col].median(),
+    sd = x[col].std()
+    return dict(n=len(x), mean=x[col].mean(), median=x[col].median(), sd=sd,
+                mean_sd=x[col].mean() / sd if sd else np.nan,
                 win=(x[col] > 0).mean(), t=nw_t(byday.values, lags),
                 h1=byday[byday.index < mid].mean(), h2=byday[byday.index >= mid].mean(),
                 p05=x[col].quantile(0.05), worst=x[col].min(), total=x[col].sum())
@@ -38,6 +42,7 @@ def line(name, s):
         print(f"{name}: too few trades")
         return
     print(f"{name}\n  {s['n']:,} trades  mean ${s['mean']:+,.0f}  median ${s['median']:+,.0f}  "
+          f"sd ${s['sd']:,.0f}  mean/sd {s['mean_sd']:+.3f}  "
           f"win {s['win']:.0%}  t {s['t']:+.2f}\n  halves ${s['h1']:+,.0f} / ${s['h2']:+,.0f}   "
           f"5th pct ${s['p05']:,.0f}  worst ${s['worst']:,.0f}  total ${s['total']:+,.0f}")
 
@@ -63,7 +68,7 @@ if __name__ == "__main__":
     rows = []
     for f in FLOORS:
         s = stats(sel[sel["vix"] >= f], "r4")
-        rows.append({"floor": f, **({k: s[k] for k in ("n", "mean", "t")} if s else {})})
+        rows.append({"floor": f, **({k: s[k] for k in ("n", "mean", "sd", "mean_sd", "t")} if s else {})})
     tab = pd.DataFrame(rows).set_index("floor")
     print("  selection years only (2013-2019), R4 entries with VIX >= floor:")
     print(tab.to_string(float_format=lambda v: f"{v:,.2f}"))

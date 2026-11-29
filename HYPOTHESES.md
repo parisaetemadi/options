@@ -289,6 +289,8 @@ Databento panel restored from the R2 backup (`restore_r2.py`): SPY, QQQ and IWM,
 | Trades | 2,115 |
 | Mean | **+$154** |
 | Median | **+$944** |
+| Per-trade sd | **$5,600** |
+| Mean / sd | **+0.028** |
 | Won | 59% |
 | t (Newey-West) | **+0.53** |
 | Halves | -$479 / +$1,401 |
@@ -380,6 +382,8 @@ Same panel as the R4 table above, full bid/ask, $1,000 of vega on the short pair
 | Trades | 2,115 | 1,720 |
 | Mean | +$154 | **-$378** |
 | Median | +$944 | -$241 |
+| Per-trade sd | $5,600 | **$3,750** |
+| Mean / sd | +0.028 | **-0.101** |
 | Won | 59% | 47% |
 | t | +0.53 | **-2.32** |
 | Halves | -$479 / +$1,401 | -$1,548 / -$357 |
@@ -398,11 +402,17 @@ That closes the loop with H4 and with `edge_map.py`: out-of-the-money index puts
 R4 is paid for carrying crash risk and hands it back in crashes; R5 pays that premium away and bleeds
 steadily instead. Both are near-fair. There is no free side of this trade at retail spreads.
 
+The standard deviations say the same thing from the other side, and say why each verdict is as firm as
+it is. The wings cut the per-trade sd by a third, $5,600 -> $3,750, so R5 really is the tamer trade -
+and it is tamer around a *negative* mean, which is why 1,720 trades are enough to call it (mean/sd
+-0.101) while R4's 2,115 are not (mean/sd +0.028, which needs roughly 5,000 trades to reach t = 2).
+Noise, not signal, is what every verdict in this repo has turned on.
+
 | | R6: VIX floor |
 |---|---|
 | Selection 2013-2019 (floors 13 / 15 / 17 / 20) | t -0.56 / -0.33 / -0.07 / **+0.48** -> VIX >= 20 chosen |
-| **Confirmation 2020-2026, VIX >= 20** | 438 trades, mean +$366, median +$1,882, **t +0.39** |
-| Same years, every entry (no filter) | 1,056 trades, mean +$460, **t +0.92** |
+| **Confirmation 2020-2026, VIX >= 20** | 438 trades, mean +$366, median +$1,882, sd $8,704, mean/sd +0.042, **t +0.39** |
+| Same years, every entry (no filter) | 1,056 trades, mean +$460, sd $6,732, mean/sd **+0.068**, **t +0.92** |
 
 **R6 FAILS.** The filter is worse than no filter on the confirmation years, on mean and on t alike:
 the VIX quintile table that suggested it was a description of 2013-2026, not a rule that survives

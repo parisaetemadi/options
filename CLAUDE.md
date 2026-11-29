@@ -32,3 +32,6 @@ Standing instructions from the owner. Read this first; don't re-confirm them in 
 - `MASSIVE_API_KEY` lives in `.env`, never committed.
 - GitHub Actions runs the download jobs. Keep schedules low-frequency and fixed-time — GitHub sheds frequent crons.
 - Run the relevant `*_test.py` / backtest before pushing; a pricing change with no measured result is not done.
+- **Always report the per-trade standard deviation and mean/sd next to the mean**, plus the median,
+  5th percentile and worst trade. A mean with no spread beside it hides whether a result is an edge or
+  noise, and in this repo it has almost always been noise.

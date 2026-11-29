@@ -182,8 +182,10 @@ def report(name, d):
     lags = int(np.ceil(d["dte"].median() / 7)) + 1
     mid = byday.index[len(byday) // 2]
     h1, h2 = byday[byday.index < mid].mean(), byday[byday.index >= mid].mean()
+    sd = d["pnl"].std()
     print(f"{name}\n  {len(d):,} trades {d['date'].min().date()}..{d['date'].max().date()}  "
           f"mean ${d['pnl'].mean():+,.0f}  median ${d['pnl'].median():+,.0f}  "
+          f"sd ${sd:,.0f}  mean/sd {d['pnl'].mean() / sd:+.3f}  "
           f"win {(d['pnl'] > 0).mean():.0%}  t {nw_t(byday.values, lags):+.2f}\n"
           f"  halves ${h1:+,.0f} / ${h2:+,.0f}   5th pct ${d['pnl'].quantile(0.05):,.0f}  "
           f"worst ${d['pnl'].min():,.0f}  total ${d['pnl'].sum():+,.0f}")
