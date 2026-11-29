@@ -436,3 +436,47 @@ than the tail (R5); timing it does not survive out of sample (R6, and vrp.py bef
 Anything further in this direction needs a structural edge, not another signal: a cheaper fill than
 the quoted spread, or a leg nobody else wants to hold. Both are worth more thought than another
 backtest of the same shape.
+
+---
+
+# Sizing: what $1,000 can actually trade (2026-11-28, `python account.py`)
+
+Every table above sized positions at $1,000 of **vega**, which on SPY is 10-20 contracts and tens of
+thousands of dollars of premium, with single trades losing $53,772. Nobody with $1,000 holds that, so
+those means never described a $1,000 account. The same trades, re-read per contract:
+
+| | R4 per contract | R5 per contract |
+|---|---:|---:|
+| Mean | +$16 | -$12 |
+| Median | +$36 | -$9 |
+| Per-trade sd | $364 | $271 |
+| Mean / sd | +0.044 | -0.045 |
+| Worst | -$4,116 | -$2,644 |
+
+**At $1,000 neither rule is tradeable at all, and not because of the edge.** Two hard constraints:
+
+1. **One contract risks more than the account.** R5's worst case per contract is a median $1,100
+   (IWM $850, QQQ $1,500, SPY $2,100; range $350-$4,200). Risking a quarter of a $1,000 account puts
+   up $250, which fits **0.0%** of the 1,720 entries. Compounding $1,000 into R5 takes no trade, ever.
+2. **The delta hedge costs more than the account.** One contract is 100 shares, so hedging even 0.05
+   of delta is about $1,045 of stock at the median spot. R4 and R5 both hedge at every close, so
+   $1,000 cannot hold either whatever the option risk is.
+
+| Account | Share of R5 entries affordable at 25% risk per trade |
+|---|---:|
+| $1,000 | **0.0%** |
+| $2,500 | 13.9% |
+| $5,000 | 55.4% |
+| $10,000 | 86.0% |
+| $25,000 | 100.0% |
+
+So the honest reading of the whole file changes shape at $1,000: the binding constraint is capital,
+not signal. The index-volatility family needs roughly $5,000 to trade half the time and $25,000 to
+trade always, and its per-contract edge (+$16 on $364 of sd) is too thin to compound a small account
+even where it fits.
+
+What does fit $1,000 is a **narrow** defined-risk spread: SPY strikes are $1 apart, so a $1-wide
+vertical risks about $100 a contract, a tenth of R5's wings. That is the only structure in reach, it
+has never been tested here at that width, and the thing to measure first is whether $1.40 of
+commission per contract round trip plus the spread leaves anything of a credit that small. That is a
+new idea and gets pre-registered before it is run, not after.
