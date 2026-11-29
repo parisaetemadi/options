@@ -1,10 +1,10 @@
 """
-Round 3 of HYPOTHESES.md: the three vega-neutral relative-value rules (D1 dispersion, D2 calendar,
-D3 index-vs-index), each run once at measured median spreads and again at the stress 75th percentile.
+Round 3 of HYPOTHESES.md: the three vega-neutral relative-value rules (R1 dispersion, R2 calendar,
+R3 index-vs-index), each run once at measured median spreads and again at the stress 75th percentile.
 
 - Every trade here is vega-neutral by construction: the losing rounds 1-2 were all outright bets.
 - Legs are ATM straddles from panel.py; cost per leg comes from cost_model.py's measured buckets.
-- Held to expiry and settled on the underlying's close, so the entry spread is paid once (D2's long
+- Held to expiry and settled on the underlying's close, so the entry spread is paid once (R2's long
   leg is an exception: it is sold on the short leg's expiry day and pays a second spread).
 - P&L is summed per entry date and judged with a Newey-West t-stat, because overlapping holds make a
   plain t-stat too generous.
@@ -146,7 +146,7 @@ def entry_days(p):
 
 
 # ---- the three rules --------------------------------------------------------
-def d1(p, days, stress):
+def r1(p, days, stress):
     out = []
     for day in days:
         short = atm_straddle(p, "QQQ", day, 21, 45)
@@ -166,7 +166,7 @@ def d1(p, days, stress):
     return out
 
 
-def d3(p, days, stress):
+def r3(p, days, stress):
     out = []
     for day in days:
         short = atm_straddle(p, "SPY", day, 21, 45)
@@ -180,7 +180,7 @@ def d3(p, days, stress):
     return out
 
 
-def d2(p, days, stress):
+def r2(p, days, stress):
     """Short the 5-10 day straddle to its expiry; the long 21-45 day leg is sold that same day."""
     out = []
     for day in days:
@@ -236,8 +236,8 @@ def report(name, trades):
     return byday
 
 
-def d4(p, days, stress):
-    """D4: short the index pair, delta-hedged daily at the entry implied vol, held to expiry."""
+def r4(p, days, stress):
+    """R4: short the index pair, delta-hedged daily at the entry implied vol, held to expiry."""
     out = []
     for day in days:
         for tk in ["SPY", "QQQ", "IWM"]:
@@ -286,8 +286,8 @@ if __name__ == "__main__":
                           ("MEASURED MEDIAN SPREAD", False),
                           ("STRESS: 75th-PCT SPREAD", True)]:
         print(f"--- {label} ---")
-        report("D1 dispersion  QQQ short / 5 singles long", d1(p, days, stress))
-        report("D2 calendar    1w short / 1m long, index  ", d2(p, days, stress))
-        report("D3 SPY short / IWM long                   ", d3(p, days, stress))
-        report("D4 delta-hedged short index pair           ", d4(p, days, stress))
+        report("R1 dispersion  QQQ short / 5 singles long", r1(p, days, stress))
+        report("R2 calendar    1w short / 1m long, index  ", r2(p, days, stress))
+        report("R3 SPY short / IWM long                   ", r3(p, days, stress))
+        report("R4 delta-hedged short index pair           ", r4(p, days, stress))
         print()

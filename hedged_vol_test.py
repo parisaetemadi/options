@@ -1,5 +1,5 @@
 """
-D4 of HYPOTHESES.md re-run on the full Databento panel (2013-2026) instead of the two-year Massive
+R4 of HYPOTHESES.md re-run on the full Databento panel (2013-2026) instead of the two-year Massive
 one, with real bid/ask instead of a modelled spread.
 
 - The rule is unchanged from its pre-registration: SELL the near-the-money pair on SPY, QQQ and IWM in
@@ -103,7 +103,7 @@ def hedge_pnl(book, exp, contracts, path, tbill, costs):
 
     book = [(kind, strike, iv, qty)], qty signed (-1 sold, +1 bought) in units of `contracts`. The
     hedge holds minus the book's delta, so it covers the wings as well as the pair: hedging only the
-    short legs leaves the wings' delta naked, which is not what D5 pre-registered.
+    short legs leaves the wings' delta naked, which is not what R5 pre-registered.
     """
     pnl, prev_h, prev_S = 0.0, 0.0, None
     for dt, S in path.items():
@@ -192,7 +192,7 @@ def report(name, d):
 
 if __name__ == "__main__":
     full = run(1.0)
-    report("D4, full bid/ask (the number that decides)", full)
+    report("R4, full bid/ask (the number that decides)", full)
     print("\nby year:")
     y = full.assign(yr=full["date"].dt.year).groupby("yr")["pnl"].agg(["size", "mean", "sum"])
     print(y.to_string(float_format=lambda v: f"{v:,.0f}"))
@@ -203,13 +203,13 @@ if __name__ == "__main__":
     print(full.nsmallest(8, "pnl").to_string(index=False, float_format=lambda v: f"{v:,.0f}"))
     if "--half" in sys.argv:
         print()
-        report("D4 at half the spread (information only, decides nothing)", run(0.5))
+        report("R4 at half the spread (information only, decides nothing)", run(0.5))
 
 
 # ---- round 4 ----------------------------------------------------------------
-# - D5 is D4 with bought wings: the same short pair, plus a put at or below 0.95 x spot and a call at
+# - R5 is R4 with bought wings: the same short pair, plus a put at or below 0.95 x spot and a call at
 #   or above 1.05 x spot, so a March-2020 move costs a known amount instead of $53,772.
-# - D6 is D4 with a VIX floor, chosen on 2013-2019 and confirmed once on 2020-2026, because the
+# - R6 is R4 with a VIX floor, chosen on 2013-2019 and confirmed once on 2020-2026, because the
 #   quintile table that suggested it was seen first.
 WING_LO, WING_HI = 0.95, 1.05
 
@@ -234,7 +234,7 @@ def wings_on(day_rows, leg, tbill):
 
 
 def one_trade_capped(leg, wing, spot_path, tbill, fill):
-    """D5: the short pair plus bought wings, delta-hedged, held to expiry."""
+    """R5: the short pair plus bought wings, delta-hedged, held to expiry."""
     n = VEGA / leg["vega"] / 100
     credit = sum(m - fill * (m - b) for m, b in ((leg["c_mid"], leg["c_bid"]),
                                                  (leg["p_mid"], leg["p_bid"])))
@@ -252,7 +252,7 @@ def one_trade_capped(leg, wing, spot_path, tbill, fill):
 
 
 def run4(fill=1.0):
-    """Both round-4 rules in one pass over the panel, alongside D4 for comparison."""
+    """Both round-4 rules in one pass over the panel, alongside R4 for comparison."""
     q = quotes()
     spots, spl = underlying(), splits()
     rates = pd.read_csv(ROOT / "data" / "market" / "vix_rates.csv")
@@ -285,4 +285,4 @@ def run4(fill=1.0):
             out.append((day, tk, leg["dte"], float(vx.asof(day)),
                         one_trade(leg, path, r, fill),
                         one_trade_capped(leg, wing, path, r, fill) if wing else np.nan))
-    return pd.DataFrame(out, columns=["date", "ticker", "dte", "vix", "d4", "d5"])
+    return pd.DataFrame(out, columns=["date", "ticker", "dte", "vix", "r4", "r5"])

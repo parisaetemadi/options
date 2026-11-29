@@ -153,6 +153,9 @@ is already in option prices (if anything, options are bid up after big news and 
 
 # Round 3: term structure and dispersion, pre-registered 2026-11-28 before any P&L was run
 
+> **Naming.** Rules are numbered **R1, R2, ...** - R for Rule. The older labels H1-H5 (round 1) and
+> N1-N3 (round 2, news) are left as they were published; everything from round 3 on is an R.
+
 Rounds 1-2 tested eight fixed trades; all failed. Before writing a ninth, `edge_map.py` measured the
 prior question on the committed Massive panel (8 tickers, 2024-10 .. 2026-09): for each ticker and
 horizon, mean log(ATM implied vol / realized vol over the matching window).
@@ -191,25 +194,25 @@ outright bet paying the spread on both sides of a single expiry.
   for 5% two-sided) **and** average P&L > 0 in both halves of the entry dates **and** still positive
   at the stress (75th percentile) spread.
 
-## D1. Dispersion: short index vol, long single-name vol
+## R1. Dispersion: short index vol, long single-name vol
 SELL the QQQ ATM straddle, BUY the ATM straddle on each of AAPL, MSFT, NVDA, AMZN, TSLA, each long
 name carrying 1/5 of the short vega. Net vega 0 at entry.
 
-## D2. Calendar: short the near expiry, long the next
+## R2. Calendar: short the near expiry, long the next
 SELL the ATM straddle in the nearest expiry with 5-10 days left, BUY the ATM straddle in the nearest
 with 21-45 days left, vega-matched. SPY, QQQ, IWM only (the index names, where the premium is
 year-in year-out). The short leg is held to its own expiry; the long leg is sold that same day and
 pays a second spread.
 
-## D3. Dispersion within the index names (control for D1's single-name basket)
-SELL the SPY ATM straddle, BUY the IWM ATM straddle, vega-matched. If D1 works only because
+## R3. Dispersion within the index names (control for R1's single-name basket)
+SELL the SPY ATM straddle, BUY the IWM ATM straddle, vega-matched. If R1 works only because
 single-name vol is cheap, this should not work; if it works too, the wedge is broader than one basket.
 
-## Amendment (2026-11-28, written after the zero-cost diagnostic, before D4 was run)
+## Amendment (2026-11-28, written after the zero-cost diagnostic, before R4 was run)
 
 The round 3 rules were run with costs switched off first, to ask whether there was any edge to pay
-for. There was not enough sample to tell: D1 earned +$574/trade with a per-trade standard deviation of
-$14,859 (t 0.15), D3 +$680 against $8,679 (t 0.58). A ratio near 1:20 needs some 2,700 trades for
+for. There was not enough sample to tell: R1 earned +$574/trade with a per-trade standard deviation of
+$14,859 (t 0.15), R3 +$680 against $8,679 (t 0.58). A ratio near 1:20 needs some 2,700 trades for
 t = 2; this panel yields 39 and 67. **The terminal payoff of an unhedged pair is too noisy to measure
 an edge on two years of data, whatever the rule.** That, and not any particular signal, is why
 rounds 1-3 are indistinguishable from zero except where cost makes the loss deterministic.
@@ -219,7 +222,7 @@ vega x (implied vol - realized vol), which is the quantity `edge_map.py` already
 the index names with 438 observations, and its P&L standard deviation is a fraction of the payoff
 version's. One further rule, pre-registered here before being run:
 
-## D4. Delta-hedged short index vol
+## R4. Delta-hedged short index vol
 SELL the near-the-money pair on SPY, QQQ and IWM (nearest expiry with 21-45 days), hedge the position
 delta to zero at every close with the underlying (0.02% of traded notional per hedge), hold to expiry.
 Deltas come from Black-Scholes at the entry implied vol along the stock's real path. Same cost model,
@@ -233,24 +236,24 @@ $1,000 of vega per side per trade. Costs measured by `cost_model.py`, not assume
 
 | | Idea | Trades | $/trade, no cost | $/trade, median spread | $/trade, stress spread | Won | t | Halves | Verdict |
 |---|---|---:|---:|---:|---:|---:|---:|---|---|
-| D1 | Dispersion, QQQ vs 5 singles | 39 | +574 | -331 | -1,377 | 41% | -0.09 | +3,284 / -3,766 | FAIL |
-| D2 | Calendar, 1w vs 1m index | 3 | +168 | -825 | -2,005 | 67% | n/a | n/a | NO DATA |
-| D3 | SPY vs IWM | 67 | +680 | -56 | -848 | 49% | -0.05 | -1,899 / +1,732 | FAIL |
-| D4 | Delta-hedged short index pair | 201 | +1,290 | **+623** | **+242** | 64% | +0.56 | -1,806 / +5,283 | FAIL (t, halves) |
+| R1 | Dispersion, QQQ vs 5 singles | 39 | +574 | -331 | -1,377 | 41% | -0.09 | +3,284 / -3,766 | FAIL |
+| R2 | Calendar, 1w vs 1m index | 3 | +168 | -825 | -2,005 | 67% | n/a | n/a | NO DATA |
+| R3 | SPY vs IWM | 67 | +680 | -56 | -848 | 49% | -0.05 | -1,899 / +1,732 | FAIL |
+| R4 | Delta-hedged short index pair | 201 | +1,290 | **+623** | **+242** | 64% | +0.56 | -1,806 / +5,283 | FAIL (t, halves) |
 
 All four fail the pre-registered bar. What they show is worth more than that:
 
-- **D1 and D3 are not refuted, they are unmeasurable.** Even with costs switched off the per-trade
+- **R1 and R3 are not refuted, they are unmeasurable.** Even with costs switched off the per-trade
   standard deviation is 20-26x the mean. The dispersion wedge of .081 may well be there; two years of
   monthly pairs cannot see it. Only a few thousand trades, or a much lower-variance structure, could.
-- **D2 is untestable on this panel**: the 5-10 day expiry band has traded quotes on 3 entry days.
-- **D4 is the first thing in this repo that is positive after real costs**, and it is the structure
+- **R2 is untestable on this panel**: the 5-10 day expiry band has traded quotes on 3 entry days.
+- **R4 is the first thing in this repo that is positive after real costs**, and it is the structure
   the amendment predicted: hedging the delta cut the noise ratio from 26 to 8.9, and its gross
   +$1,290/trade matches `edge_map.py`'s .127 premium on about $1,000 of vega (.127 x ~17 vol = ~2.2
   vol points = ~$2,200 gross before hedge slippage) - two independent measurements agreeing.
   It still fails: t +0.56, and it loses money in the first half.
 
-### D4 in detail (median spread)
+### R4 in detail (median spread)
 
 | | 2024 | 2025 | 2026 |
 |---|---:|---:|---:|
@@ -270,18 +273,18 @@ rounds 1-2 (where cost was the problem).
    visible with hundreds of observations.
 3. Judge any new short-vol rule on its tail, not its mean: median, 5th percentile and worst trade
    belong next to the t-stat.
-4. The next thing to try on D4 is **capping the tail**, not finding a better entry signal: wings, or
+4. The next thing to try on R4 is **capping the tail**, not finding a better entry signal: wings, or
    sizing down on a stress signal. That is a new idea and only earns a verdict on future data.
 
 ---
 
-# D4 on the full history (2026-11-28)
+# R4 on the full history (2026-11-28)
 
 The two-year Massive panel could not reject zero, so the same rule, unchanged, was run on the
 Databento panel restored from the R2 backup (`restore_r2.py`): SPY, QQQ and IWM, 2013-04 to 2026-09,
 3,395 trading days, real bid/ask instead of a modelled spread. `python hedged_vol_test.py`.
 
-| | D4, full bid/ask, 2013-2026 |
+| | R4, full bid/ask, 2013-2026 |
 |---|---|
 | Trades | 2,115 |
 | Mean | **+$154** |
@@ -307,7 +310,7 @@ longer a power problem: 2,115 trades, ten times round 3's sample, and t is still
   against a $325,857 total. 2018 and 2022 alone give back $554,667.
 - That is what selling index volatility *is*: payment for carrying crash risk, and at retail spreads
   the payment and the crashes come out about even. Rounds 1-2 lost to costs; round 3 could not
-  measure; D4 can be measured and is honestly, structurally, about zero after the tail.
+  measure; R4 can be measured and is honestly, structurally, about zero after the tail.
 
 ## What is worth doing next, and what is not
 
@@ -320,7 +323,7 @@ Worth doing, each a new idea earning a verdict only on future data:
    less than the tail, which this table now gives a 13-year baseline to measure against.
 2. **Size on the tail, not the signal**: scale the position down when the VIX term structure inverts
    or realized vol jumps, rather than trying to forecast the direction of vol.
-3. Re-run D1/D3 dispersion on this panel. Round 3 said they were unmeasurable on two years; the
+3. Re-run R1/R3 dispersion on this panel. Round 3 said they were unmeasurable on two years; the
    restored history has the sample that test needed, for the single-name groups (`extra`, `more`).
 
 ### How concentrated, and does anything condition it
@@ -350,20 +353,76 @@ result: it was found by looking, so it only earns a verdict pre-registered, on d
 
 # Round 4, pre-registered 2026-11-28 before any P&L was run
 
-D4's 13-year table says the premium is real (median +$944 over 2,115 trades) and the tail takes all
+R4's 13-year table says the premium is real (median +$944 over 2,115 trades) and the tail takes all
 of it (worst 1% of trades: -$543,483 against a +$325,857 total). Two rules follow from that, and only
 from that. Same panel, same costs (sell at the bid, buy at the ask, $0.70/contract each way, 0.02%
 per stock hedge), same statistic, **pass = t >= 2.4** (2 tests) and positive in both halves.
 
-## D5. The same trade with its tail capped
+## R5. The same trade with its tail capped
 SELL the near-the-money pair on SPY, QQQ and IWM (nearest expiry with 21-45 days), **BUY the put at
 the first strike at or below 0.95 x spot and the call at the first strike at or above 1.05 x spot**,
 same expiry, delta-hedge the whole position to zero at every close, hold to expiry. Sized to $1,000
-of vega on the short pair, so D5 and D4 are the same bet with and without insurance. The wings cost
+of vega on the short pair, so R5 and R4 are the same bet with and without insurance. The wings cost
 premium; the question this answers is whether they cost less than the tail does.
 
-## D6. The same trade, only when volatility is not already cheap
-D4's P&L by VIX quintile was looked at before this rule was written, so it does not get a free pass:
+## R6. The same trade, only when volatility is not already cheap
+R4's P&L by VIX quintile was looked at before this rule was written, so it does not get a free pass:
 the VIX floor is **chosen on 2013-2019 only** (grid: 13, 15, 17, 20) by t-stat, and the single chosen
 floor is then run **once** on 2020-2026. Nothing is re-tuned after that, and the 2020-2026 number is
 the only one that counts.
+
+## Round 4 results (2026-11-28, `python hedged_vol_test.py` then `python round4_report.py`)
+
+Same panel as the R4 table above, full bid/ask, $1,000 of vega on the short pair.
+
+| | R4 uncapped (baseline) | R5 with wings |
+|---|---:|---:|
+| Trades | 2,115 | 1,720 |
+| Mean | +$154 | **-$378** |
+| Median | +$944 | -$241 |
+| Won | 59% | 47% |
+| t | +0.53 | **-2.32** |
+| Halves | -$479 / +$1,401 | -$1,548 / -$357 |
+| 5th percentile | -$9,023 | -$6,776 |
+| Worst trade | -$53,772 | **-$20,719** |
+| Total | +$325,857 | -$649,774 |
+
+**R5 FAILS, and it fails in the most informative way available: the wings work and are not worth it.**
+They do exactly what they were bought to do - the worst trade improves by $33,053 and the 5th
+percentile by $2,247 - and they cost $691 per trade to do it. Over 1,720 trades that is about $1.19M
+of premium paid to remove a tail worth a few hundred thousand. R5's t of -2.32 is the only
+statistically solid number this repo has produced, and what it establishes is a *loss*.
+
+That closes the loop with H4 and with `edge_map.py`: out-of-the-money index puts are dear (H4's
++$42/trade, Bondarenko 2014), which is the same fact as "the tail insurance R5 needs is overpriced".
+R4 is paid for carrying crash risk and hands it back in crashes; R5 pays that premium away and bleeds
+steadily instead. Both are near-fair. There is no free side of this trade at retail spreads.
+
+| | R6: VIX floor |
+|---|---|
+| Selection 2013-2019 (floors 13 / 15 / 17 / 20) | t -0.56 / -0.33 / -0.07 / **+0.48** -> VIX >= 20 chosen |
+| **Confirmation 2020-2026, VIX >= 20** | 438 trades, mean +$366, median +$1,882, **t +0.39** |
+| Same years, every entry (no filter) | 1,056 trades, mean +$460, **t +0.92** |
+
+**R6 FAILS.** The filter is worse than no filter on the confirmation years, on mean and on t alike:
+the VIX quintile table that suggested it was a description of 2013-2026, not a rule that survives
+being chosen on one half and tested on the other.
+
+### Correction to the first R5 run
+
+The first R5 pass hedged only the short pair and left the bought wings' delta naked, which is not what
+R5 specifies. It reported mean -$829 and a worst trade of -$83,803 - a *worse* tail than uncapped,
+which is what gave the bug away, since wings cannot widen a tail. `hedge_pnl` now takes a signed book
+and hedges the whole position. Only the corrected numbers above are results.
+
+### Where this leaves the repo
+
+Twelve pre-registered rules, none passed. The useful part is that the failures now have one
+explanation instead of twelve: at retail spreads the index volatility premium is real, measurable
+(`edge_map.py`: .127 at one month, positive every year) and almost exactly equal to the cost of the
+risk it pays for. Selling it uncapped is a coin flip with a fat left tail (R4); capping it costs more
+than the tail (R5); timing it does not survive out of sample (R6, and vrp.py before it).
+
+Anything further in this direction needs a structural edge, not another signal: a cheaper fill than
+the quoted spread, or a leg nobody else wants to hold. Both are worth more thought than another
+backtest of the same shape.

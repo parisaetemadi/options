@@ -1,10 +1,10 @@
 """
 Verdicts for round 4 of HYPOTHESES.md, from the trades hedged_vol_test.run4 saved.
 
-- D5 (capped tail) is judged on the whole panel: nothing about it was chosen by looking.
-- D6 (VIX floor) picks its floor on 2013-2019 by t-stat and is then run ONCE on 2020-2026, because
+- R5 (capped tail) is judged on the whole panel: nothing about it was chosen by looking.
+- R6 (VIX floor) picks its floor on 2013-2019 by t-stat and is then run ONCE on 2020-2026, because
   the quintile table that suggested a floor had already been seen. Only the 2020-2026 column counts.
-- D4 is carried alongside as the uncapped baseline, so the wings can be read as a difference.
+- R4 is carried alongside as the uncapped baseline, so the wings can be read as a difference.
 
 Run:  python round4_report.py        (after hedged_vol_test.run4 has written models/round4_trades.parquet)
 """
@@ -45,30 +45,30 @@ def line(name, s):
 if __name__ == "__main__":
     d = pd.read_parquet(TRADES)
     print(f"{len(d):,} entries {d['date'].min().date()}..{d['date'].max().date()}, "
-          f"wings priced on {d['d5'].notna().mean():.1%}\n")
+          f"wings priced on {d['r5'].notna().mean():.1%}\n")
 
-    print("=== baseline and D5, whole panel ===")
-    line("D4  uncapped (baseline)", stats(d, "d4"))
-    line("D5  with bought wings  ", stats(d, "d5"))
+    print("=== baseline and R5, whole panel ===")
+    line("R4  uncapped (baseline)", stats(d, "r4"))
+    line("R5  with bought wings  ", stats(d, "r5"))
 
-    both = d.dropna(subset=["d5"])
-    print(f"\n  wings cost ${both['d4'].mean() - both['d5'].mean():+,.0f}/trade in mean and buy back "
-          f"${both['d5'].min() - both['d4'].min():+,.0f} on the worst trade")
-    print("\n  D5 by year:")
-    print(both.assign(yr=both["date"].dt.year).groupby("yr")["d5"]
+    both = d.dropna(subset=["r5"])
+    print(f"\n  wings cost ${both['r4'].mean() - both['r5'].mean():+,.0f}/trade in mean and buy back "
+          f"${both['r5'].min() - both['r4'].min():+,.0f} on the worst trade")
+    print("\n  R5 by year:")
+    print(both.assign(yr=both["date"].dt.year).groupby("yr")["r5"]
           .agg(["size", "mean", "sum"]).to_string(float_format=lambda v: f"{v:,.0f}"))
 
-    print("\n=== D6: VIX floor, chosen on 2013-2019, confirmed once on 2020-2026 ===")
+    print("\n=== R6: VIX floor, chosen on 2013-2019, confirmed once on 2020-2026 ===")
     sel, conf = d[d["date"] < SELECT_END], d[d["date"] >= SELECT_END]
     rows = []
     for f in FLOORS:
-        s = stats(sel[sel["vix"] >= f], "d4")
+        s = stats(sel[sel["vix"] >= f], "r4")
         rows.append({"floor": f, **({k: s[k] for k in ("n", "mean", "t")} if s else {})})
     tab = pd.DataFrame(rows).set_index("floor")
-    print("  selection years only (2013-2019), D4 entries with VIX >= floor:")
+    print("  selection years only (2013-2019), R4 entries with VIX >= floor:")
     print(tab.to_string(float_format=lambda v: f"{v:,.2f}"))
     best = int(tab["t"].idxmax())
     print(f"\n  chosen floor: VIX >= {best}  (highest t in the selection years)")
-    line(f"  CONFIRMATION 2020-2026, VIX >= {best}", stats(conf[conf["vix"] >= best], "d4"))
-    line("  (for contrast) 2020-2026, every entry", stats(conf, "d4"))
-    line(f"  (also shown) 2020-2026, VIX >= {best} WITH wings", stats(conf[conf["vix"] >= best], "d5"))
+    line(f"  CONFIRMATION 2020-2026, VIX >= {best}", stats(conf[conf["vix"] >= best], "r4"))
+    line("  (for contrast) 2020-2026, every entry", stats(conf, "r4"))
+    line(f"  (also shown) 2020-2026, VIX >= {best} WITH wings", stats(conf[conf["vix"] >= best], "r5"))
