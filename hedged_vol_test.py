@@ -93,23 +93,31 @@ def pair_on(day_rows, tbill):
                 p_bid=float(pu["bid"]), p_ask=float(pu["ask"]), p_mid=float(pu["mid"]))
 
 
-def hedge_pnl(leg, contracts, path, tbill, costs):
-    """P&L of holding +(dc + dp - 1) of stock against the short pair, rebalanced at every close."""
+def _delta(kind, S, K, T, r, iv):
+    d1 = (np.log(S / K) + (r + iv ** 2 / 2) * T) / (iv * np.sqrt(T))
+    return norm.cdf(d1) if kind == "call" else norm.cdf(d1) - 1
+
+
+def hedge_pnl(book, exp, contracts, path, tbill, costs):
+    """Stock P&L of hedging a book's delta to zero at every close.
+
+    book = [(kind, strike, iv, qty)], qty signed (-1 sold, +1 bought) in units of `contracts`. The
+    hedge holds minus the book's delta, so it covers the wings as well as the pair: hedging only the
+    short legs leaves the wings' delta naked, which is not what D5 pre-registered.
+    """
     pnl, prev_h, prev_S = 0.0, 0.0, None
     for dt, S in path.items():
-        T = max((leg["exp"] - dt).days, 0) / 365
+        T = max((exp - dt).days, 0) / 365
         if prev_S is not None:
             pnl += prev_h * (S - prev_S) * 100 * contracts
-        if T <= 0:
-            h = 0.0
-        else:
-            sT = leg["iv"] * np.sqrt(T)
-            dc = (np.log(S / leg["k_call"]) + (tbill + leg["iv"] ** 2 / 2) * T) / sT
-            dp = (np.log(S / leg["k_put"]) + (tbill + leg["iv"] ** 2 / 2) * T) / sT
-            h = norm.cdf(dc) + norm.cdf(dp) - 1
+        h = 0.0 if T <= 0 else -sum(q * _delta(k, S, K, T, tbill, iv) for k, K, iv, q in book)
         pnl -= costs * abs(h - prev_h) * S * 100 * contracts * HEDGE_COST
         prev_h, prev_S = h, S
     return pnl
+
+
+def short_pair_book(leg):
+    return [("call", leg["k_call"], leg["iv"], -1.0), ("put", leg["k_put"], leg["iv"], -1.0)]
 
 
 def one_trade(leg, spot_path, tbill, fill):
@@ -123,7 +131,7 @@ def one_trade(leg, spot_path, tbill, fill):
     pnl -= intrinsic * 100 * n
     if intrinsic > 0:
         pnl -= COMMISSION * 2 * n
-    return pnl + hedge_pnl(leg, n, spot_path, tbill, 1.0)
+    return pnl + hedge_pnl(short_pair_book(leg), leg["exp"], n, spot_path, tbill, 1.0)
 
 
 # ---- run --------------------------------------------------------------------
@@ -196,3 +204,85 @@ if __name__ == "__main__":
     if "--half" in sys.argv:
         print()
         report("D4 at half the spread (information only, decides nothing)", run(0.5))
+
+
+# ---- round 4 ----------------------------------------------------------------
+# - D5 is D4 with bought wings: the same short pair, plus a put at or below 0.95 x spot and a call at
+#   or above 1.05 x spot, so a March-2020 move costs a known amount instead of $53,772.
+# - D6 is D4 with a VIX floor, chosen on 2013-2019 and confirmed once on 2020-2026, because the
+#   quintile table that suggested it was seen first.
+WING_LO, WING_HI = 0.95, 1.05
+
+
+def wings_on(day_rows, leg, tbill):
+    """The put at the first strike <= 0.95 x spot and the call at the first >= 1.05 x spot."""
+    d = day_rows[day_rows["expiration"] == leg["exp"]]
+    pu = d[(d["type"] == "put") & (d["strike"] <= WING_LO * leg["spot"])]
+    ca = d[(d["type"] == "call") & (d["strike"] >= WING_HI * leg["spot"])]
+    if pu.empty or ca.empty:
+        return None
+    pu, ca = pu.loc[pu["strike"].idxmax()], ca.loc[ca["strike"].idxmin()]
+    T = max(leg["dte"], 1) / 365
+    iv = implied_vol_many([ca["mid"], pu["mid"]], [leg["spot"]] * 2,
+                          [ca["strike"], pu["strike"]], [T] * 2, tbill, ["call", "put"])
+    if not np.isfinite(iv).all():
+        return None
+    return dict(k_put=float(pu["strike"]), k_call=float(ca["strike"]),
+                p_ask=float(pu["ask"]), c_ask=float(ca["ask"]),
+                p_mid=float(pu["mid"]), c_mid=float(ca["mid"]),
+                c_iv=float(iv[0]), p_iv=float(iv[1]))
+
+
+def one_trade_capped(leg, wing, spot_path, tbill, fill):
+    """D5: the short pair plus bought wings, delta-hedged, held to expiry."""
+    n = VEGA / leg["vega"] / 100
+    credit = sum(m - fill * (m - b) for m, b in ((leg["c_mid"], leg["c_bid"]),
+                                                 (leg["p_mid"], leg["p_bid"])))
+    debit = sum(m + fill * (a - m) for m, a in ((wing["c_mid"], wing["c_ask"]),
+                                                (wing["p_mid"], wing["p_ask"])))
+    pnl = (credit - debit) * 100 * n - COMMISSION * 4 * n
+    S = spot_path.iloc[-1]
+    short_in = max(S - leg["k_call"], 0) + max(leg["k_put"] - S, 0)
+    wing_in = max(S - wing["k_call"], 0) + max(wing["k_put"] - S, 0)
+    pnl += (wing_in - short_in) * 100 * n
+    pnl -= COMMISSION * 2 * n * ((short_in > 0) + (wing_in > 0))
+    book = short_pair_book(leg) + [("call", wing["k_call"], wing["c_iv"], 1.0),
+                                   ("put", wing["k_put"], wing["p_iv"], 1.0)]
+    return pnl + hedge_pnl(book, leg["exp"], n, spot_path, tbill, 1.0)
+
+
+def run4(fill=1.0):
+    """Both round-4 rules in one pass over the panel, alongside D4 for comparison."""
+    q = quotes()
+    spots, spl = underlying(), splits()
+    rates = pd.read_csv(ROOT / "data" / "market" / "vix_rates.csv")
+    rates["date"] = pd.to_datetime(rates["date"])
+    tb = rates.set_index("date")["tbill"].sort_index().ffill()
+    vx = rates.set_index("date")["vix"].sort_index().ffill()
+
+    out = []
+    for tk, g in q.groupby("ticker", observed=True):
+        s = spots.get(tk)
+        if s is None:
+            continue
+        days = pd.DatetimeIndex(sorted(g["date"].unique()))
+        iso = days.isocalendar()
+        entries = pd.DatetimeIndex(sorted(
+            pd.Series(days.values, index=range(len(days)))
+            .groupby([iso["year"].values, iso["week"].values]).min().values))
+        for day in entries:
+            rows = g[g["date"] == day]
+            r = float(tb.asof(day))
+            leg = pair_on(rows, r)
+            if not leg:
+                continue
+            path = s.loc[(s.index >= day) & (s.index <= leg["exp"])]
+            if len(path) < 2:
+                continue
+            if spl.get(tk) and any(day <= d <= leg["exp"] for d in spl[tk]):
+                continue
+            wing = wings_on(rows, leg, r)
+            out.append((day, tk, leg["dte"], float(vx.asof(day)),
+                        one_trade(leg, path, r, fill),
+                        one_trade_capped(leg, wing, path, r, fill) if wing else np.nan))
+    return pd.DataFrame(out, columns=["date", "ticker", "dte", "vix", "d4", "d5"])

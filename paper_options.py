@@ -41,12 +41,12 @@ NY = "America/New_York"
 #   (about -$1/trade overall): it runs to test the live system with a loss limit, not as a bet.
 # - 2026-10-18: the monthly index put spread (HYPOTHESES.md H4, the closest any idea came: +$42/trade,
 #   91% won, t 2.2 on 2013-2026, short of the 2.6 bar), traded UNCHANGED so new months can judge it.
+# - 2026-11-28: iron-fly-1115 retired. It was there to prove the live plumbing with a capped loss and
+#   it did, over 78 trades and -$3,550; it never claimed an edge, so nothing is left to learn from
+#   running it. Positions already open still settle: settle() works off the trade log, not RULES.
+#   H4 stays unchanged -- dropping a pre-registered test after 5 adverse trades is the cherry-picking
+#   the protocol exists to stop.
 RULES = [
-    {"name": "iron-fly-1115", "kind": "fly", "enter": "11:15", "width": 0.01,
-     "tickers": ["SPY", "QQQ"], "what": "Every day at 11:15: sell the at-the-money call and put of the nearest "
-     "expiry, and buy a call 1% above and a put 1% below the stock price as a safety net; close all four at "
-     "the close. Wins when the stock stays calm; the worst possible loss is fixed when it opens (about $400-550). "
-     "No proven edge: running to test the live system with a capped loss."},
     {"name": "put-spread-monthly", "kind": "put_spread", "enter": "15:45", "sell_at": 0.95, "buy_at": 0.90,
      "tickers": ["SPY", "QQQ", "IWM"], "what": "Once a month, on the first trading day after the monthly options "
      "expire (3rd Friday), at the close: sell the put about 5% below the stock and buy the put about 10% below, both "

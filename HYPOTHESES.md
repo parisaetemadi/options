@@ -345,3 +345,25 @@ Selling index vol into a calm market is the half that loses; the median rises mo
 VIX at entry. That is the shape idea 2 above would have to exploit, and it is the first conditioning
 variable in this repo that looks like it has a reason behind it rather than a fit. It is **not** a
 result: it was found by looking, so it only earns a verdict pre-registered, on data not used here.
+
+---
+
+# Round 4, pre-registered 2026-11-28 before any P&L was run
+
+D4's 13-year table says the premium is real (median +$944 over 2,115 trades) and the tail takes all
+of it (worst 1% of trades: -$543,483 against a +$325,857 total). Two rules follow from that, and only
+from that. Same panel, same costs (sell at the bid, buy at the ask, $0.70/contract each way, 0.02%
+per stock hedge), same statistic, **pass = t >= 2.4** (2 tests) and positive in both halves.
+
+## D5. The same trade with its tail capped
+SELL the near-the-money pair on SPY, QQQ and IWM (nearest expiry with 21-45 days), **BUY the put at
+the first strike at or below 0.95 x spot and the call at the first strike at or above 1.05 x spot**,
+same expiry, delta-hedge the whole position to zero at every close, hold to expiry. Sized to $1,000
+of vega on the short pair, so D5 and D4 are the same bet with and without insurance. The wings cost
+premium; the question this answers is whether they cost less than the tail does.
+
+## D6. The same trade, only when volatility is not already cheap
+D4's P&L by VIX quintile was looked at before this rule was written, so it does not get a free pass:
+the VIX floor is **chosen on 2013-2019 only** (grid: 13, 15, 17, 20) by t-stat, and the single chosen
+floor is then run **once** on 2020-2026. Nothing is re-tuned after that, and the 2020-2026 number is
+the only one that counts.
