@@ -1,4 +1,4 @@
-# Daily self-check -- 2026-11-29
+# Daily self-check -- 2026-12-01
 
 Written by `daily_update.py` from the GitHub job; nobody asked for it. It re-measures,
 it does not decide: no rule goes live, and no parameter is retuned, on this file's say-so.
@@ -24,8 +24,7 @@ Index average +0.127, single names +0.046, wedge +0.081.
 
 | Rule | Trades | Mean | Median | sd | mean/sd | Won | t | Bar | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| iron-fly-1115 | 78 | $-46 | $+20 | $250 | -0.182 | 55% | -2.07 | - | retired 2026-11-28, kept here so its record stays visible |
-| put-spread-monthly | 5 | $-1,348 | $-13 | $1,909 | -0.706 | 20% | n/a | 2.6 | below bar |
+| put-spread-monthly (+0 since last run) | 5 | $-1,247 | $-3 | $2,003 | -0.622 | 40% | n/a | 2.6 | below bar |
 
 No rule has crossed its pre-registered bar. Nothing changes.
 
