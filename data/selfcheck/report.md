@@ -1,4 +1,4 @@
-# Daily self-check -- 2026-12-02
+# Daily self-check -- 2026-12-04
 
 Written by `daily_update.py` from the GitHub job; nobody asked for it. It re-measures,
 it does not decide: no rule goes live, and no parameter is retuned, on this file's say-so.
@@ -24,7 +24,7 @@ Index average +0.127, single names +0.046, wedge +0.081.
 
 | Rule | Trades | Mean | Median | sd | mean/sd | Won | t | Bar | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| put-spread-monthly (+0 since last run) | 5 | $-1,230 | $-3 | $2,020 | -0.609 | 40% | n/a | 2.6 | below bar |
+| put-spread-monthly (+0 since last run) | 5 | $-1,231 | $-3 | $2,019 | -0.610 | 40% | n/a | 2.6 | below bar |
 
 No rule has crossed its pre-registered bar. Nothing changes.
 
