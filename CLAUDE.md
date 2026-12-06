@@ -35,3 +35,18 @@ Standing instructions from the owner. Read this first; don't re-confirm them in 
 - **Always report the per-trade standard deviation and mean/sd next to the mean**, plus the median,
   5th percentile and worst trade. A mean with no spread beside it hides whether a result is an edge or
   noise, and in this repo it has almost always been noise.
+
+## Answering style
+
+- **Every answer ends with two things: a 2-3 sentence summary, then a graph.** Both, every
+  time, even for a one-line change.
+- The summary is 2-3 sentences and nothing more: what changed, and what it means.
+- The graph is a small text chart of whatever moved. ASCII bars by default; a mermaid
+  diagram when the shape matters more than the numbers. A table is not a graph - draw bars.
+- Nothing numeric moved? Chart what the work touched: files changed, steps run, items
+  found, tests passing.
+
+```
+recall   before  ███████▌            0.75
+         after   █████████▍          0.93
+```
