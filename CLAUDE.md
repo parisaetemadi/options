@@ -36,6 +36,20 @@ Standing instructions from the owner. Read this first; don't re-confirm them in 
   5th percentile and worst trade. A mean with no spread beside it hides whether a result is an edge or
   noise, and in this repo it has almost always been noise.
 
+## Tool output discipline
+- Pipe noisy commands: `cmd 2>&1 | tail -5`. Never let a stack trace print twice.
+- A command that fails the same way twice: stop and change approach, don't retry a third time.
+- Don't `cat` a data file to inspect it — query one field (`python3 -c`, `jq -r`).
+- One scratch script, re-run with an argument. Never `try2.js` … `try8.js`.
+
+## The expensive things here
+- Downloads and backtests cost time and output. Run **one** symbol or one date range while
+  iterating, and print the summary line only — mean, sd, median, p5, worst — never the trade table.
+- Never re-download to test code. Point the script at the parquet/CSV already under `data/`;
+  `check_data.py` says what is there.
+- A failing run: read the last 5 lines, fix the cause. Don't re-run the backtest to see the
+  same traceback again.
+
 ## Answering style
 
 - **Max 2-3 sentences. Direct, on point, no fluff.** No preamble, no recap, no restating
