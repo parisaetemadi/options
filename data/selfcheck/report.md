@@ -1,4 +1,4 @@
-# Daily self-check -- 2026-12-25
+# Daily self-check -- 2026-12-26
 
 Written by `daily_update.py` from the GitHub job; nobody asked for it. It re-measures,
 it does not decide: no rule goes live, and no parameter is retuned, on this file's say-so.
