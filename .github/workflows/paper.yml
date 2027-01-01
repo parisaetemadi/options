@@ -3,12 +3,7 @@
 name: Paper trading
 
 on:
-  schedule:
-    # after the close; two tries because GitHub often starts scheduled runs late
-    # UTC 21:45 = 5:45pm New York in summer (4:45pm in winter); 00:15 = the evening
-    - cron: "45 21 * * 1-5"
-    - cron: "15 0 * * 2-6"
-  workflow_dispatch:
+  workflow_dispatch:   # paused: data collection only for now, so no schedule
 
 concurrency:
   group: paper

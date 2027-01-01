@@ -7,10 +7,11 @@ Restore data/ from the Cloudflare R2 backup that backup_r2.py writes.
     python restore_r2.py data/databento/quotes data/databento/underlying.csv
   With no arguments it restores everything in the bucket.
 - Skips any file already on disk with the same size, so it is safe to re-run.
-- Needs in .env: R2_ENDPOINT, R2_ACCESS_KEY_ID, and either R2_SECRET_ACCESS_KEY or R2_TOKEN_VALUE
+- Needs in .env or the environment: R2_ENDPOINT, R2_ACCESS_KEY_ID, and either R2_SECRET_ACCESS_KEY or R2_TOKEN_VALUE
   (R2's S3 secret is the SHA-256 of the API token's value, which is what the dashboard shows once).
 """
 import hashlib
+import os
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -25,8 +26,9 @@ THREADS = 24
 
 
 def env():
-    return dict(l.split("=", 1) for l in (ROOT / ".env").read_text().splitlines()
-                if "=" in l and not l.startswith("#"))
+    f = ROOT / ".env"
+    lines = f.read_text().splitlines() if f.exists() else []
+    return dict(os.environ) | dict(l.split("=", 1) for l in lines if "=" in l and not l.startswith("#"))
 
 
 def client(e):

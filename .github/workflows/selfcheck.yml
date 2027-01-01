@@ -5,11 +5,7 @@
 name: Daily self-check
 
 on:
-  schedule:
-    # 01:37 UTC = 20:37 New York the evening before, after paper.yml's 00:15 run.
-    # Odd minute on purpose: GitHub sheds scheduled runs clustered on the hour.
-    - cron: "37 1 * * 2-6"
-  workflow_dispatch:
+  workflow_dispatch:   # paused: data collection only for now, so no schedule
 
 concurrency:
   group: selfcheck

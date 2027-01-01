@@ -20,6 +20,10 @@ jobs:
   snapshot:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,14 +31,31 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install numpy pandas yfinance
+      - run: pip install numpy pandas yfinance boto3
+
+      # The script checks whether today's file already exists, so bring it back first.
+      - name: Fetch today's files from R2
+        continue-on-error: true
+        if: env.R2_SECRET_ACCESS_KEY != ''
+        run: |
+          d=$(TZ=America/New_York date +%F)
+          python restore_r2.py "data/yahoo/$d" "data/yahoo_broad/$d"
 
       - run: python snapshot_yahoo.py
 
       - run: python snapshot_yahoo.py --broad
         continue-on-error: true
 
-      - name: Save
+      - name: Store in Cloudflare R2
+        id: r2
+        continue-on-error: true
+        if: env.R2_SECRET_ACCESS_KEY != ''
+        run: |
+          d=$(TZ=America/New_York date +%F)
+          python backup_r2.py "data/yahoo/$d" "data/yahoo_broad/$d"
+
+      - name: Save to git only if R2 did not take it
+        if: steps.r2.outcome != 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

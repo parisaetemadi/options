@@ -1,5 +1,6 @@
-# Free intraday option quotes (SPY, QQQ, TSLA, IWM, NVDA near the money) from Yahoo, then the options
-# paper trader (paper_options.py), which writes data/paper_options/dashboard.json for the website.
+# Free intraday option quotes (SPY, QQQ, TSLA, IWM, NVDA near the money) from Yahoo, stored in the
+# Cloudflare R2 bucket options-data. Collection only: no paper trading, nothing feeds the website.
+# If the R2_* secrets are missing or the upload fails it commits to git instead, so no quotes are lost.
 # Started every 15 minutes in market hours by cron-job.org through the API (workflow_dispatch):
 # GitHub's own schedule below fired only ~2 times a day, so it stays only as a backup.
 name: Intraday Yahoo quotes
@@ -21,6 +22,10 @@ jobs:
   snap:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,18 +33,22 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install pandas yfinance pandas_market_calendars
+      - run: pip install pandas yfinance boto3
 
       - run: python snapshot_intraday.py
 
-      - name: Paper trade options
-        run: python paper_options.py
+      - name: Store in Cloudflare R2
+        id: r2
+        continue-on-error: true
+        if: env.R2_SECRET_ACCESS_KEY != ''
+        run: python backup_r2.py "data/yahoo_intraday/$(TZ=America/New_York date +%F)"
 
-      - name: Save
+      - name: Save to git only if R2 did not take it
+        if: steps.r2.outcome != 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/yahoo_intraday data/paper_options 2>/dev/null || true
+          git add data/yahoo_intraday 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Intraday quotes: $(date -u +%F' '%H:%M)"
           git pull --rebase origin main
           git push
